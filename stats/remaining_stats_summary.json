@@ -1,0 +1,25 @@
+{
+  "source": "T1.3 ensemble base_wce+base_s123, alpha=0.15, val thresholds 0.32/0.60",
+  "all_corpus": 9474,
+  "used_for_training": 4566,
+  "non_train_all": 4908,
+  "unlabeled_only": 4067,
+  "domains_non_train": {
+    "chinese": 2441,
+    "foreign": 2467
+  },
+  "outputs": [
+    "remaining_predictions_non_train.csv",
+    "remaining_predictions_unlabeled.csv",
+    "stats/stats_overall.csv",
+    "stats/stats_by_poet.csv",
+    "stats/stats_chinese_by_era.csv",
+    "stats/stats_chinese_by_school.csv",
+    "stats/stats_foreign_by_country.csv"
+  ],
+  "notes": [
+    "流派按 group_map.json 多流派诗人分别计入各流派，分组诗数之和可大于中文总诗数",
+    "非训练主口径 = 全部 9474 中 used_for_training==0（含 val/test/unlabeled）；另输出 unlabeled_only 供参考",
+    "预测分 = 0.15*平均回归分 + 0.85*5级概率期望分；3类阈值 0.32/0.60（val 选）；未绘图"
+  ]
+}

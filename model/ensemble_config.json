@@ -1,0 +1,17 @@
+{
+  "task": "poetry_sentiment",
+  "backbone_base_model": "hfl/chinese-roberta-wwm-ext",
+  "backbone_local_dir": "base_model",
+  "model_type": "HybridModel (Transformer encoder + regression head + 5-class head)",
+  "members": [
+    {"name": "base_wce", "checkpoint": "checkpoints/base_wce.pt", "checkpoint_original": "general_base_wce_best.pt", "training": "weighted CE (class inverse frequency)"},
+    {"name": "base_s123", "checkpoint": "checkpoints/base_s123.pt", "checkpoint_original": "general_base_s123_best.pt", "training": "seed=123, standard CE"}
+  ],
+  "ensemble_rule": "reg = mean(member reg); prob = mean(member 5-class probs); score = 0.15*reg + 0.85*(prob dot class_means)",
+  "class_labels": [-2, -1, 0, 1, 2],
+  "class_conditional_means": {"-2": 0.179, "-1": 0.350, "0": 0.500, "1": 0.657, "2": 0.814},
+  "label3_thresholds": {"neg_le": 0.32, "pos_ge": 0.60, "otherwise": "neu"},
+  "label5_mapping_from_score": {"-2": "0.0-0.2", "-1": "0.3-0.4", "0": "0.5", "1": "0.6-0.7", "2": "0.8-1.0"},
+  "max_len": 512,
+  "test_metrics": {"n": 496, "MAE": 0.0952, "Spearman": 0.739, "QWK": 0.740, "within_02": 0.883, "label5_head_macro_f1": 0.524, "label3_thresholded_macro_f1": 0.664}
+}
