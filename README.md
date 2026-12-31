@@ -1,31 +1,39 @@
-# Poetry Sentiment Submission / 诗歌情感研究提交包
+# Research on Emotions in Poetry / 诗歌情感研究
 
-A public, self-contained package for Chinese poetry sentiment analysis: cleaned corpora, final ensemble model, annotation rules, raw statistics, and 12 figures.
-本目录是面向中文诗歌情感分析的公开提交包：包含清洗后语料、最终集成模型、标注与分类规则、统计原始数据和 12 张图表。
+A research project on sentiment in Chinese poetry, covering Chinese modern poetry and Chinese translations of world poetry.
+一个面向中文诗歌的情感分析研究项目，语料覆盖中国现代诗与外国诗中译。
 
-## Repository Structure / 目录结构
+## Overview / 项目简介
+
+- **Corpus / 语料**：9474 effective poems — 4581 unique Chinese modern poems and 4893 Chinese-translated foreign poems.
+- **Task / 任务**：predict a continuous sentiment score in `[0, 1]` (step 0.1, 0.5 = neutral), with derived 3-class and symmetric 5-level labels.
+- **Model / 模型**：ensemble of two fine-tuned `hfl/chinese-roberta-wwm-ext` models (`base_wce` + `base_s123`, `alpha=0.15`), with a regression head and a 5-level classification head.
+- **Results / 结果**：on a held-out test set of 496 poems — MAE **0.0952**, Spearman **0.739**, QWK **0.740**, ±0.2 hit rate **88.3%**, 5-level head Macro-F1 **0.524**, 3-class Macro-F1 **0.664**.
+- **Outputs / 产出**：clean corpora, annotation data, model weights, raw statistics, and 12 figures.
+
+## Repository Structure / 仓库结构
 
 ```text
-submission/
-├── README.md                         # 本文件（中英双语）
-├── REPORT.md                         # 我们做了什么，得到什么
-├── LICENSE                           # Hippocratic License 3.0 (cl-law-mil-sv)
-├── NOTICE.md                         # 第三方版权/上游模型许可说明
-├── model/                            # Final model (T1.3 ensemble)
-│   ├── base_model/                   # hfl/chinese-roberta-wwm-ext local files
+.
+├── README.md                     # This file / 本文件
+├── REPORT.md                     # What we did & what we got / 研究总结
+├── LICENSE                       # Hippocratic License 3.0 (cl-law-mil-sv)
+├── NOTICE.md                     # Third-party notices & project principles / 第三方声明与原则
+├── model/
+│   ├── base_model/               # hfl/chinese-roberta-wwm-ext local files
 │   ├── checkpoints/
-│   │   ├── base_wce.pt               # ensemble member A (weighted CE)
-│   │   └── base_s123.pt              # ensemble member B (seed=123)
-│   └── ensemble_config.json          # ensemble / fusion / threshold config
-├── corpus/                           # Cleaned corpora and annotation data
-│   ├── chinese_modern_poetry/        # 4584 md files (4581 unique poems)
-│   ├── world_poetry_translation/     # 5074 cleaned texts (4893 effective poems)
-│   └── annotations/                  # corrected labels, active learning, pseudo labels, manifests
+│   │   ├── base_wce.pt           # ensemble member A (weighted CE)
+│   │   └── base_s123.pt          # ensemble member B (seed=123)
+│   └── ensemble_config.json      # ensemble weights, thresholds, metrics
+├── corpus/
+│   ├── chinese_modern_poetry/    # 4584 md files (4581 unique poems) + _manifest.csv
+│   ├── world_poetry_translation/ # 5074 cleaned texts (4893 effective poems) + _manifest.csv
+│   └── annotations/              # corrected labels, active-learning and pseudo-label data
 ├── docs/
-│   ├── TRAINING.md                   # public training notes
-│   ├── CLASSIFICATION_RULES.md       # annotation rules & inference rules
-│   └── TOP40_POETS.md                # Top 40 Chinese + Top 40 foreign poets
-├── stats/                            # raw statistics (no plots)
+│   ├── TRAINING.md               # Training pipeline and evaluation summary
+│   ├── CLASSIFICATION_RULES.md   # Annotation rubric & inference rules
+│   └── TOP40_POETS.md            # Selected top 40 Chinese and foreign poets
+├── stats/
 │   ├── stats_overall.csv
 │   ├── stats_by_poet.csv
 │   ├── stats_chinese_by_era.csv
@@ -33,40 +41,74 @@ submission/
 │   ├── stats_foreign_by_country.csv
 │   ├── top40_poets_manifest.csv
 │   ├── remaining_stats_summary.json
-│   └── predictions/                  # per-poem predictions (all / non-train / unlabeled)
-├── figures/                          # 12 PNG figures, 300 DPI (Chinese labels)
+│   └── predictions/              # per-poem predictions (all / non-train / unlabeled)
+├── figures/                      # 12 PNG figures (300 DPI, Chinese labels)
 └── scripts/
-    └── make_figures.py               # reproducible plotting script
+    └── make_figures.py           # reproduces all figures
 ```
 
-## What Is Inside / 内容说明
+## Data & Labels / 数据与标签
 
-- **Corpus / 语料**：中文现代诗 4584 个文件（去重 4581 首）；外国诗中译 5074 篇清晰文本（建模有效口径 4893 首：poem 类型、去重、排除 >3000 字符长作品与 paratext）。有效合计 9474 首。详见 `REPORT.md` 与 `docs/TRAINING.md`。
-- **Labels / 标签**：0~1 连续情感分（步长 0.1，0.5 中性），同时映射为三分类（neg/neu/pos）与对称五级（-2~+2）；标注为 AI silver label，规则见 `docs/CLASSIFICATION_RULES.md`。
-- **Model / 模型**：最优模型为 `base_wce + base_s123` 集成（`hfl/chinese-roberta-wwm-ext` 底座，`alpha=0.15`，阈值 `neg≤0.32 / pos≥0.60`）。测试集 496 首：MAE 0.0952、Spearman 0.739、QWK 0.740、±0.2 内 88.3%、五级头 MacroF1 0.524、三分类 MacroF1 0.664。
-- **Statistics / 统计**：全库 9474 条预测分布（整体/诗人/中国年代/中国流派/外国国家）、非训练集合 4908 条及完全未标注 4067 条口径；12 张图的数据与 `stats/` 一致，图均为全库口径。
-- **Figures / 图表**：`fig01`–`fig12`，包括整体分布、分数密度、中外 Top 40 诗人分布与均值排名、中国年代/流派、国家分布与排名、全部合格诗人（n≥20，共 94 位）均值排名；小样本 n<10 标 `△`。
+- **Chinese modern poetry / 中文现代诗**：4584 `.md` files, 4581 unique poems (3 duplicate bodies), 519 poets.
+- **World poetry in Chinese translation / 外国诗中译**：5074 cleaned texts; effective modelling set 4893 poems (poem type, deduplicated, >3000-character long works and paratext excluded), 94 countries/regions.
+- **Annotation data / 标注数据**：
+  - 3316 main annotations: train 2475 / val 345 / test 496 (split by poet/country groups).
+  - 400 active-learning annotations and 1691 high-confidence pseudo-labelled samples.
+  - 300 label-noise review samples and 200 test spot-check samples.
+- **Label scheme / 标签体系**：
+  - Continuous score `0.0–1.0` in steps of `0.1` (`0` strongly negative, `0.5` neutral, `1` strongly positive).
+  - 3-class: negative / neutral / positive.
+  - 5-level: `-2` (0.0–0.2), `-1` (0.3–0.4), `0` (0.5), `+1` (0.6–0.7), `+2` (0.8–1.0).
+- Labels are AI-produced silver labels with multiple consistency checks; details, annotation rules, and caveats are in `docs/CLASSIFICATION_RULES.md` and `docs/TRAINING.md`.
 
-## Data Notes / 数据说明
+## Model / 模型
 
-- 中文现代诗：4584 个 `.md` 文件（3 首正文重复，去重后 4581 首）。
-- 外国诗中译：5074 个清洗文本（14 篇 paratext、部分长作品与重复文本）；建模有效口径为 4893 首。
-- 建模有效合计 9474 首；用于训练 4566 条（原训练 2475 + 主动学习 400 + 伪标签 1691），未用于训练 4908 条，完全未标注 4067 条。
-- 标签为 AI silver label，已进行盲标一致性检查（150 条重测 ±0.1 内 89.3%；300 条标签复核 ±0.1 内 92.0%；200 条测试抽检 ±0.1 内 93.5%），但尚无全面真人金标准。
-- 预测分数适合排序与聚合分析；逐首精确判定请结合置信度与人工复核。
-- 许可：项目原创代码/文档/标注/统计/图表按 `LICENSE`（Hippocratic License 3.0 cl-law-mil-sv）发布；语料、译本与上游底座模型版权归属见 `NOTICE.md`，不适用本项目许可。
+The final model is an ensemble of two fine-tuned `hfl/chinese-roberta-wwm-ext` checkpoints:
 
-## Acknowledgements & Principles / 致谢与使用原则
+1. each member outputs a regression score and 5-class probabilities;
+2. ensemble score = `0.15 × mean(regression scores) + 0.85 × (mean 5-class probabilities · class conditional means)`;
+3. 3-class thresholds: `neg ≤ 0.32`, `pos ≥ 0.60`; 5-level labels follow the score mapping above.
 
-- **致谢**：感谢 shiku.org 的语料来源、HFL 开源的 `hfl/chinese-roberta-wwm-ext` 底座模型、所有诗人与译者，以及 PyTorch / Transformers / scikit-learn / matplotlib 等开源工具；详细第三方声明见 `NOTICE.md`。
-- **开放**：希望本项目及其衍生物保持开放、可获取，服务于诗歌研究、人文计算与教育等非商业研究目的。
-- **不作恶 / Do No Harm**：不希望本项目被用于公民监视/大规模监控、军事活动、执法用途，或任何容易造成伤害的领域；与 `LICENSE`（Hippocratic License 3.0, cl-law-mil-sv）的伦理条款一致。
+Full settings and evaluation tables: `docs/TRAINING.md`, `model/ensemble_config.json`.
 
-## Reproduce / 复现
+## Figures / 图表
 
-```bash
-cd submission
-python3 scripts/make_figures.py   # regenerate the 12 figures into figures/
+All figures use the full 9474-poem corpus, Chinese labels, 300 DPI, white background, and a muted blue→ivory→terracotta palette:
+
+| Figure | Content |
+|---|---|
+| `fig01_overall_sentiment_distribution.png` | Overall sentiment distribution (all / Chinese / foreign) |
+| `fig02_score_density.png` | Continuous score density: Chinese vs foreign |
+| `fig03_chinese_top40_poets.png` | Sentiment profiles of top 40 Chinese poets |
+| `fig04_foreign_top40_poets.png` | Sentiment profiles of top 40 foreign poets |
+| `fig05_chinese_era_distribution.png` | Sentiment distribution by Chinese era |
+| `fig06_chinese_era_mean_trend.png` | Mean sentiment trend by era (95% CI) |
+| `fig07_chinese_school_profile.png` | Sentiment profiles by Chinese poetry school (n≥20) |
+| `fig08_world_country_profile.png` | Sentiment profiles by country/region (n≥20) |
+| `fig09_world_country_mean_ranking.png` | Country/region mean sentiment ranking (95% CI) |
+| `fig10_all_poets_mean_ranking.png` | All qualifying poets (n≥20, 94 poets) mean ranking |
+| `fig11_chinese_top40_poets_mean_ranking.png` | Top 40 Chinese poets mean ranking (95% CI) |
+| `fig12_foreign_top40_poets_mean_ranking.png` | Top 40 foreign poets mean ranking (95% CI) |
+
+Small samples (`n<10`) are marked with `△` in figures; point charts include 95% bootstrap confidence intervals.
+
+## Acknowledgement & Principles / 致谢与原则
+
+- Thanks to shiku.org for the public poetry sources, HFL for the open base model, all poets and translators, and the maintainers of PyTorch, Transformers, scikit-learn, NumPy, SciPy, and matplotlib.
+- We hope this project and its derivatives remain open and accessible for poetry research, digital humanities, and education.
+- **Do No Harm / 不作恶**：we do not wish this project to be used for citizen/mass surveillance, military activities, law enforcement, or other harmful applications. This aligns with the ethical terms of the Hippocratic License 3.0.
+- Third-party content and upstream model licenses are described in `NOTICE.md`; they are not relicensed by this project.
+
+## License / 许可
+
+Original code, documentation, annotation labels, statistics, and figures are released under the **Hippocratic License 3.0 (cl-law-mil-sv)**. See `LICENSE` and `NOTICE.md` for details and third-party attribution.
+
+## Citation / 引用
+
+If you use this repository, please cite it as:
+
+```text
+Bruce-Fudan. Research on Emotions in Poetry.
+https://github.com/Bruce-Fudan/Research_on_Emotions_in_Poetry
+https://bruce-fudan.github.io
 ```
-
-Details see `REPORT.md`, `docs/TRAINING.md`, `docs/CLASSIFICATION_RULES.md`.
